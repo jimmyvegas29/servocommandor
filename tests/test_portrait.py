@@ -1127,6 +1127,16 @@ def after_layout(dt):
     check('phone custom: same as the numpad', custom, app.command_speed)
     app.phone_command('custom', app.display_max() + 1)
     check('phone custom over the top: refused', app.command_speed, custom)
+    # phone X / Z ZERO: the panel's ZERO, un-zero memory included
+    app._apply_mm('X', 12.5)
+    app.phone_command('zero', 'X')
+    check('phone ZERO X zeroes X', round(app.disp_mm('X'), 3), 0.0)
+    app.phone_command('zero', 'X')
+    check('phone ZERO X again: back to the old reading', round(app.disp_mm('X'), 3), 12.5)
+    app._apply_mm('Z', -3.25)
+    app.phone_command('zero', 'Z')
+    check('phone ZERO Z zeroes Z, X untouched', (round(app.disp_mm('Z'), 3), round(app.disp_mm('X'), 3)),
+          (0.0, 12.5))
     app.set_speed(600)
     app.phone_command('enable', True)
     check('phone EN on', (app.servo_state, app.servo.servostate), ('enabled', 'enabled'))

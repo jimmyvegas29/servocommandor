@@ -3645,6 +3645,10 @@ class ServoCommanderApp(App):
             else:
                 log.info('Phone: custom %d', arg)
                 self.set_speed(int(arg))
+        elif cmd == 'zero':
+            # the DRO card's ZERO button: same mode, same un-zero memory
+            log.info('Phone: zero %s', arg)
+            self.zero_axis(arg)
         elif cmd == 'gone':
             self._phone_jog_stop('phone disconnected')
 

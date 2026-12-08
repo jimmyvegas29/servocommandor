@@ -30,6 +30,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelUuid;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -73,7 +77,8 @@ public class MainActivity extends Activity {
     // the panel's own colours (ui.kv): ACCENT, PANEL, the EN-off fill, BTN_GRAY
     private static final int ACCENT = Color.rgb(0, 128, 255), PANEL = Color.rgb(41, 41, 41),
             EN_OFF = Color.rgb(27, 27, 27), PRESSED = Color.rgb(80, 80, 80), DIM = Color.rgb(80, 80, 80),
-            STATUS = Color.rgb(160, 160, 160), BG = Color.BLACK, RED = Color.rgb(240, 64, 51);
+            STATUS = Color.rgb(160, 160, 160), BG = Color.BLACK, RED = Color.rgb(240, 64, 51),
+            AXIS_BLUE = Color.rgb(61, 155, 255);
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private BluetoothAdapter adapter;
@@ -106,6 +111,7 @@ public class MainActivity extends Activity {
     private int top;                        // the largest speed the panel accepts
     private final TextView[] presets = new TextView[6];
     private TextView custom;
+    private TextView zeroX, zeroZ;          // the panel's DRO ZERO for X and Z
     private boolean keypadOpen;
     private String entry = "";
     private TextView entryView, entryHint, setKey;
@@ -230,7 +236,17 @@ public class MainActivity extends Activity {
             root.addView(rowOf(new TextView[]{presets[0], presets[1], presets[2]}, gap), spaced(presetH, gap));
             root.addView(rowOf(new TextView[]{presets[3], presets[4], presets[5]}, gap), spaced(presetH, gap));
         }
-        root.addView(custom, spaced(land ? (int) (height * 0.45) : presetH, gap));
+        // X / Z ZERO: portrait a row of two under CUSTOM; landscape CUSTOM
+        // shrinks to the left and the two sit beside it, all the same size
+        zeroX = button("");
+        zeroZ = button("");
+        for (TextView z : new TextView[]{zeroX, zeroZ}) z.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        if (land) {
+            root.addView(rowOf(new TextView[]{custom, zeroX, zeroZ}, gap), spaced((int) (height * 0.45), gap));
+        } else {
+            root.addView(custom, spaced(presetH, gap));
+            root.addView(rowOf(new TextView[]{zeroX, zeroZ}, gap), spaced(presetH, gap));
+        }
 
         root.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1f));   // free space
         settingsOpen = false;
@@ -255,6 +271,8 @@ public class MainActivity extends Activity {
         custom.setOnClickListener(v -> {
             if (usable()) showKeypad();
         });
+        zeroX.setOnClickListener(v -> press(v, new byte[]{'Z', 'X'}));
+        zeroZ.setOnClickListener(v -> press(v, new byte[]{'Z', 'Z'}));
         keypadOpen = false;
         render();
     }
@@ -539,6 +557,14 @@ public class MainActivity extends Activity {
                 + (has(F_LEVER) ? ", lever not OFF" : ", lever OFF"));
     }
 
+    /** "X  ZERO": the axis letter bigger and blue (grey when unusable). */
+    private CharSequence zeroLabel(String axis, boolean ok) {
+        SpannableString s = new SpannableString(axis + "  ZERO");
+        s.setSpan(new RelativeSizeSpan(1.5f), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        s.setSpan(new ForegroundColorSpan(ok ? AXIS_BLUE : DIM), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
+
     private TextView button(String text) {
         TextView b = new TextView(this);
         b.setText(text);
@@ -638,6 +664,15 @@ public class MainActivity extends Activity {
         custom.setBackground(fills(PANEL, ACCENT));
         custom.setTextColor(ok ? Color.WHITE : DIM);
         custom.setEnabled(ok);
+        // the axis letter is blue like the panel's, so these press grey
+        // instead of blue (the letter stays readable)
+        zeroX.setText(zeroLabel("X", ok));
+        zeroZ.setText(zeroLabel("Z", ok));
+        for (TextView z : new TextView[]{zeroX, zeroZ}) {
+            z.setBackground(fills(PANEL, PRESSED));
+            z.setTextColor(ok ? Color.WHITE : DIM);
+            z.setEnabled(ok);
+        }
 
         boolean canJog = ok && (has(F_JOG_OK) || has(F_JOG) || jogHeld);
         jog.setBackground(fill(canJog && (jogHeld || has(F_JOG)) ? ACCENT : PANEL));

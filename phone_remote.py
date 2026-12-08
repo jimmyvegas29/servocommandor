@@ -20,6 +20,7 @@ Service 5e7a1001-...:
                     b'+' / b'-'          speed up / down by the panel's step
                     b'P' + 1..6          the panel's speed preset
                     b'C' + uint16 LE     a typed speed (display units)
+                    b'Z' + b'X' / b'Z'   the panel's ZERO for that DRO axis
   STATE  read/notify  flags byte, uint16 LE commanded spindle rpm, version,
                     uint16 LE the panel's +/- step (protocol 2), six
                     uint16 LE preset speeds and uint16 LE the largest speed
@@ -255,6 +256,8 @@ class PhoneRemote:
             self.on_command('preset', data[1])
         elif cmd == b'C' and len(data) >= 3:
             self.on_command('custom', struct.unpack('<H', data[1:3])[0])
+        elif cmd == b'Z' and data[1:2] in (b'X', b'Z'):
+            self.on_command('zero', data[1:2].decode())
 
     def _hello(self, payload, device):
         if len(payload) < 8:
